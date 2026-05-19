@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PUT TRACKER // Options Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Oxanium:wght@300;400;600;700&display=swap" rel="stylesheet" />
+
+<style>
+/* ── DESIGN TOKENS ────────────────────────────────── */
+:root {
+  --bg-void:    #04080a;
+  --bg-deep:    #080e0b;
+  --bg-card:    #0c1510;
+  --bg-card2:   #0f1c15;
+  --bg-modal:   #0a1209;
+  --border:     #1a3325;
+  --border-lit: #2a5540;
+  --green-dim:  #1e5c3a;
+  --green-mid:  #27ae60;
+  --green-hot:  #2ecc71;
+  --green-neon: #39ff87;
+  --amber:      #f59e0b;
+  --red:        #ef4444;
+  --red-glow:   rgba(239,68,68,.25);
+  --amber-glow: rgba(245,158,11,.25);
+  --green-glow: rgba(46,204,113,.15);
+  --text-head:  #e8f5ee;
+  --text-body:  #9bbfa8;
+  --text-muted: #4d7a5e;
+  --text-data:  #b8f0c8;
+  --mono:       'Share Tech Mono', monospace;
+  --display:    'Oxanium', sans-serif;
+  --ui:         'Rajdhani', sans-serif;
+  --radius:     4px;
+  --radius-lg:  8px;
+  --shadow-card: 0 2px 20px rgba(0,0,0,.6), inset 0 1px 0 rgba(46,204,113,.05);
+}
+
+/* ── RESET & BASE ─────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg-void);
+  color: var(--text-body);
+  font-family: var(--ui);
+  font-size: 14px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* scanline texture */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,.04) 2px,
+    rgba(0,0,0,.04) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── SCROLLBAR ────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-deep); }
+::-webkit-scrollbar-thumb { background: var(--green-dim); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--green-mid); }
+
+/* ── HEADER ───────────────────────────────────────── */
+header {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+  height: 56px;
+  background: rgba(4,8,10,.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 4px 32px rgba(0,0,0,.5);
+}
+
+.header-left {
+  display: flex; align-items: center; gap: 16px;
+}
+
+.logo {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: var(--green-hot);
+  text-shadow: 0 0 20px rgba(46,204,113,.4);
+}
+
+.logo span {
+  color: var(--text-muted);
+  font-weight: 300;
+}
+
+.header-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  border-radius: 2px;
+  letter-spacing: .1em;
+}
+
+.header-right {
+  display: flex; align-items: center; gap: 12px;
+}
+
+.clock {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--green-mid);
+  letter-spacing: .08em;
+}
+
+.btn-settings {
+  display: flex; align-items: center; gap: 6px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-body);
+  padding: 6px 12px;
+  font-family: var(--ui);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  cursor: pointer;
+  border-radius: var(--radius);
+  transition: all .2s;
+}
+.btn-settings:hover {
+  border-color: var(--green-mid);
+  color: var(--green-hot);
+  background: rgba(46,204,113,.06);
+}
+
+/* ── STATS BAR ────────────────────────────────────── */
+.stats-bar {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-deep);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.stats-bar::-webkit-scrollbar { display: none; }
+
+.stat-item {
+  flex: 1;
+  min-width: 140px;
+  padding: 14px 20px;
+  border-right: 1px solid var(--border);
+  position: relative;
+}
+.stat-item:last-child { border-right: none; }
+.stat-item::before {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0;
+  width: 100%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--green-dim), transparent);
+  opacity: 0;
+  transition: opacity .3s;
+}
+.stat-item:hover::before { opacity: 1; }
+
+.stat-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .14em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.stat-value {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--text-data);
+  line-height: 1;
+}
+
+.stat-value.positive { color: var(--green-hot); }
+.stat-value.negative { color: var(--red); }
+.stat-value.warning  { color: var(--amber); }
+
+.stat-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* ── MAIN LAYOUT ──────────────────────────────────── */
+main {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 24px 20px 100px;
+}
+
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-family: var(--display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .2em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  display: flex; align-items: center; gap: 8px;
+}
+
+.section-title::before {
+  content: '';
+  display: inline-block;
+  width: 2px; height: 12px;
+  background: var(--green-hot);
+  border-radius: 1px;
+}
+
+.section-count {
+  font-family: var(--mono);
+  font-size: 11px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  border-radius: 2px;
+  color: var(--text-body);
+}
+
+/* ── CARD GRID ────────────────────────────────────── */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+/* ── POSITION CARD ────────────────────────────────── */
+.pos-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  transition: transform .2s, box-shadow .2s, border-color .2s;
+  position: relative;
+  animation: cardIn .35s ease backwards;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.pos-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 40px rgba(0,0,0,.7), 0 0 0 1px var(--green-dim);
+}
+
+.pos-card.urgent {
+  border-color: var(--red);
+  box-shadow: var(--shadow-card), 0 0 12px var(--red-glow);
+}
+.pos-card.urgent .card-stripe { background: var(--red); }
+
+.pos-card.warning {
+  border-color: var(--amber);
+  box-shadow: var(--shadow-card), 0 0 12px var(--amber-glow);
+}
+.pos-card.warning .card-stripe { background: var(--amber); }
+
+.pos-card.safe .card-stripe { background: var(--green-hot); }
+
+.card-stripe {
+  height: 2px;
+  width: 100%;
+  background: var(--green-dim);
+}
+
+.card-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: 16px 16px 10px;
+}
+
+.card-ticker-wrap {
+  display: flex; align-items: center; gap: 12px;
+}
+
+.card-ticker-icon {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, var(--bg-card2), var(--green-dim));
+  border: 1px solid var(--border-lit);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--green-hot);
+  letter-spacing: .05em;
+  flex-shrink: 0;
+}
+
+.card-ticker {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-head);
+  letter-spacing: .05em;
+  line-height: 1;
+}
+
+.card-type-badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .1em;
+  background: rgba(46,204,113,.12);
+  border: 1px solid var(--green-dim);
+  color: var(--green-mid);
+  padding: 2px 6px;
+  border-radius: 2px;
+  margin-top: 3px;
+}
+
+.card-days-badge {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.days-number {
+  font-family: var(--mono);
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--text-data);
+}
+
+.days-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: .08em;
+  margin-top: 1px;
+}
+
+.urgent .days-number { color: var(--red); }
+.warning .days-number { color: var(--amber); }
+
+/* ── CARD METRICS ─────────────────────────────────── */
+.card-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  margin: 0 0 0 0;
+}
+
+.metric {
+  background: var(--bg-card);
+  padding: 10px 12px;
+}
+
+.metric-label {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: .14em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.metric-value {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--text-data);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.metric-value.highlight {
+  color: var(--green-hot);
+  text-shadow: 0 0 8px rgba(46,204,113,.3);
+}
+
+.metric-value.breakeven {
+  color: var(--amber);
+}
+
+/* ── CARD FOOTER ──────────────────────────────────── */
+.card-footer {
+  padding: 10px 12px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-top: 1px solid var(--border);
+  background: rgba(0,0,0,.2);
+}
+
+.card-expiry {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: .06em;
+}
+
+.card-note {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-style: italic;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-actions {
+  display: flex; gap: 6px;
+}
+
+.btn-action {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all .15s;
+  text-decoration: none;
+  color: inherit;
+}
+
+.btn-action.chart {
+  border-color: var(--green-dim);
+  color: var(--green-mid);
+}
+.btn-action.chart:hover {
+  background: rgba(46,204,113,.12);
+  border-color: var(--green-hot);
+  box-shadow: 0 0 8px rgba(46,204,113,.2);
+}
+
+.btn-action.delete {
+  border-color: rgba(239,68,68,.3);
+  color: rgba(239,68,68,.6);
+}
+.btn-action.delete:hover {
+  background: rgba(239,68,68,.1);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* ── EMPTY STATE ──────────────────────────────────── */
+.empty-state {
+  grid-column: 1/-1;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 80px 20px;
+  gap: 16px;
+  color: var(--text-muted);
+}
+
+.empty-icon {
+  font-size: 48px;
+  opacity: .4;
+}
+
+.empty-title {
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  color: var(--text-body);
+}
+
+.empty-sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-align: center;
+  max-width: 320px;
+  line-height: 1.6;
+}
+
+/* ── FAB ──────────────────────────────────────────── */
+.fab {
+  position: fixed;
+  bottom: 28px; right: 28px;
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--green-mid), var(--green-hot));
+  border: none;
+  color: #000;
+  font-size: 26px;
+  font-weight: 300;
+  cursor: pointer;
+  box-shadow: 0 4px 24px rgba(46,204,113,.4), 0 2px 8px rgba(0,0,0,.6);
+  transition: all .2s;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200;
+}
+
+.fab:hover {
+  transform: scale(1.1) rotate(90deg);
+  box-shadow: 0 6px 32px rgba(57,255,135,.5), 0 2px 8px rgba(0,0,0,.6);
+}
+
+.fab:active { transform: scale(.95) rotate(90deg); }
+
+/* ── MODAL OVERLAY ────────────────────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.75);
+  backdrop-filter: blur(6px);
+  z-index: 500;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s;
+}
+
+.modal-overlay.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.modal {
+  background: var(--bg-modal);
+  border: 1px solid var(--border-lit);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 80px rgba(0,0,0,.8), 0 0 0 1px rgba(46,204,113,.05);
+  transform: translateY(20px) scale(.97);
+  transition: transform .25s;
+}
+
+.modal-overlay.active .modal {
+  transform: translateY(0) scale(1);
+}
+
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-title {
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--text-head);
+  display: flex; align-items: center; gap: 10px;
+}
+
+.modal-title::before {
+  content: '';
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green-hot);
+  box-shadow: 0 0 8px var(--green-hot);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .3; }
+}
+
+.btn-close {
+  width: 28px; height: 28px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+  font-weight: 300;
+  line-height: 1;
+}
+.btn-close:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* ── FORM ─────────────────────────────────────────── */
+.modal-body { padding: 20px; }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1/-1; }
+
+.form-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.form-input {
+  background: rgba(0,0,0,.3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-head);
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+  width: 100%;
+}
+
+.form-input:focus {
+  border-color: var(--green-mid);
+  box-shadow: 0 0 0 2px rgba(46,204,113,.12);
+}
+
+.form-input::placeholder { color: var(--text-muted); }
+
+textarea.form-input {
+  resize: vertical;
+  min-height: 70px;
+  font-family: var(--ui);
+  font-size: 13px;
+}
+
+.modal-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  display: flex; gap: 10px; justify-content: flex-end;
+}
+
+.btn-cancel {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-body);
+  padding: 9px 20px;
+  font-family: var(--ui);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  cursor: pointer;
+  border-radius: var(--radius);
+  transition: all .15s;
+}
+.btn-cancel:hover { border-color: var(--text-muted); color: var(--text-head); }
+
+.btn-submit {
+  background: linear-gradient(135deg, var(--green-mid), var(--green-hot));
+  border: none;
+  color: #000;
+  padding: 9px 24px;
+  font-family: var(--ui);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  cursor: pointer;
+  border-radius: var(--radius);
+  transition: all .15s;
+  text-transform: uppercase;
+}
+.btn-submit:hover {
+  box-shadow: 0 0 16px rgba(46,204,113,.35);
+  transform: translateY(-1px);
+}
+.btn-submit:disabled {
+  opacity: .4; cursor: not-allowed; transform: none;
+}
+
+/* ── SETTINGS MODAL ───────────────────────────────── */
+.settings-section {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-section-title {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--green-mid);
+  margin-bottom: 14px;
+}
+
+.connection-status {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+.status-dot.connected { background: var(--green-hot); box-shadow: 0 0 6px var(--green-hot); }
+.status-dot.error { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+/* ── TOAST ────────────────────────────────────────── */
+.toast-container {
+  position: fixed;
+  bottom: 96px; right: 20px;
+  z-index: 600;
+  display: flex; flex-direction: column; gap: 8px;
+}
+
+.toast {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .06em;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  color: var(--text-body);
+  box-shadow: 0 4px 20px rgba(0,0,0,.5);
+  animation: toastIn .3s ease, toastOut .3s ease 2.7s forwards;
+  max-width: 260px;
+}
+
+.toast.success { border-color: var(--green-mid); color: var(--green-hot); }
+.toast.error   { border-color: var(--red); color: var(--red); }
+.toast.info    { border-color: var(--border-lit); }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes toastOut {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(20px); }
+}
+
+/* ── LOADING SPINNER ──────────────────────────────── */
+.spinner {
+  width: 32px; height: 32px;
+  border: 2px solid var(--border);
+  border-top-color: var(--green-hot);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+  margin: 60px auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-wrap {
+  grid-column: 1/-1;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 12px;
+  padding: 60px 0;
+}
+.loading-wrap p {
+  font-family: var(--mono); font-size: 11px;
+  letter-spacing: .1em; color: var(--text-muted);
+}
+
+/* ── CONFIRM DIALOG ───────────────────────────────── */
+.confirm-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.6);
+  backdrop-filter: blur(4px);
+  z-index: 700;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s;
+}
+.confirm-overlay.active { opacity: 1; pointer-events: all; }
+
+.confirm-box {
+  background: var(--bg-modal);
+  border: 1px solid rgba(239,68,68,.4);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  max-width: 340px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 12px 48px rgba(0,0,0,.7), 0 0 24px var(--red-glow);
+  transform: scale(.95);
+  transition: transform .2s;
+}
+.confirm-overlay.active .confirm-box { transform: scale(1); }
+
+.confirm-icon { font-size: 32px; margin-bottom: 12px; }
+
+.confirm-title {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--text-head);
+  margin-bottom: 8px;
+}
+
+.confirm-sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: .06em;
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+.confirm-actions { display: flex; gap: 10px; justify-content: center; }
+
+.btn-confirm-cancel {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-body);
+  padding: 8px 20px;
+  font-family: var(--ui); font-size: 13px; font-weight: 600;
+  cursor: pointer; border-radius: var(--radius);
+  transition: all .15s; letter-spacing: .06em;
+}
+.btn-confirm-cancel:hover { border-color: var(--text-muted); }
+
+.btn-confirm-delete {
+  background: var(--red);
+  border: none;
+  color: #fff;
+  padding: 8px 20px;
+  font-family: var(--ui); font-size: 13px; font-weight: 700;
+  cursor: pointer; border-radius: var(--radius);
+  transition: all .15s; letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.btn-confirm-delete:hover {
+  background: #dc2626;
+  box-shadow: 0 0 12px rgba(239,68,68,.4);
+}
+
+/* ── RESPONSIVE ───────────────────────────────────── */
+@media (max-width: 640px) {
+  .stats-bar { flex-wrap: nowrap; }
+  .stat-item { min-width: 120px; padding: 10px 14px; }
+  .stat-value { font-size: 16px; }
+
+  main { padding: 16px 12px 100px; }
+
+  .cards-grid { grid-template-columns: 1fr; gap: 12px; }
+
+  .form-grid { grid-template-columns: 1fr; }
+
+  .header-tag { display: none; }
+
+  .fab { bottom: 20px; right: 16px; }
+
+  .pos-card { max-width: 100%; }
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+  .cards-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+}
+
+/* ── UTILITY ──────────────────────────────────────── */
+.no-supabase-banner {
+  background: rgba(245,158,11,.08);
+  border: 1px solid rgba(245,158,11,.3);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  margin-bottom: 20px;
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .07em;
+  color: var(--amber);
+}
+.no-supabase-banner a {
+  color: var(--amber);
+  text-decoration: underline;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="header-left">
+    <div class="logo">PUT<span>TRACKER</span></div>
+    <div class="header-tag">SHORT PUT MANAGEMENT</div>
+  </div>
+  <div class="header-right">
+    <div class="clock" id="clock">--:--:--</div>
+    <button class="btn-settings" onclick="openSettings()">⚙ 設定</button>
+  </div>
+</header>
+
+<!-- ── STATS BAR ── -->
+<div class="stats-bar" id="statsBar">
+  <div class="stat-item">
+    <div class="stat-label">TOTAL POSITIONS</div>
+    <div class="stat-value" id="stat-total">0</div>
+    <div class="stat-sub">アクティブ</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">TOTAL PREMIUM</div>
+    <div class="stat-value positive" id="stat-premium">$0.00</div>
+    <div class="stat-sub">受取済みプレミアム</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">TOTAL CONTRACTS</div>
+    <div class="stat-value" id="stat-contracts">0</div>
+    <div class="stat-sub">枚数合計</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">EXPIRING SOON</div>
+    <div class="stat-value warning" id="stat-expiring">0</div>
+    <div class="stat-sub">7日以内に満期</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">MAX OBLIGATION</div>
+    <div class="stat-value negative" id="stat-obligation">$0</div>
+    <div class="stat-sub">最大拘束金額</div>
+  </div>
+</div>
+
+<!-- ── MAIN ── -->
+<main>
+  <div id="noSupabaseBanner" class="no-supabase-banner" style="display:none;">
+    ⚠ Supabaseが未設定です。<a onclick="openSettings()">⚙ 設定</a>からURL・APIキーを入力してください。データはローカルに保存されます。
+  </div>
+
+  <div class="section-header">
+    <div class="section-title">OPEN POSITIONS</div>
+    <div class="section-count" id="posCount">0 positions</div>
+  </div>
+
+  <div class="cards-grid" id="cardsGrid">
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <p>LOADING POSITIONS...</p>
+    </div>
+  </div>
+</main>
+
+<!-- ── FAB ── -->
+<button class="fab" onclick="openAddModal()" title="ポジションを追加">＋</button>
+
+<!-- ── ADD MODAL ── -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">NEW POSITION</div>
+      <button class="btn-close" onclick="closeModal('addModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">TICKER SYMBOL ＊</label>
+          <input class="form-input" id="f-ticker" type="text" placeholder="TSLA" maxlength="10" style="text-transform:uppercase" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">CONTRACTS ＊</label>
+          <input class="form-input" id="f-contracts" type="number" placeholder="1" min="1" step="1" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">STRIKE PRICE ＊ ($)</label>
+          <input class="form-input" id="f-strike" type="number" placeholder="250.00" min="0" step="0.01" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">PREMIUM RECEIVED ＊ ($)</label>
+          <input class="form-input" id="f-premium" type="number" placeholder="3.50" min="0" step="0.01" />
+        </div>
+        <div class="form-group full">
+          <label class="form-label">EXPIRATION DATE ＊</label>
+          <input class="form-input" id="f-expiry" type="date" />
+        </div>
+        <div class="form-group full">
+          <label class="form-label">MEMO</label>
+          <textarea class="form-input" id="f-note" placeholder="エントリー根拠・ターゲット等..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('addModal')">CANCEL</button>
+      <button class="btn-submit" id="submitBtn" onclick="submitPosition()">REGISTER POSITION</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── SETTINGS MODAL ── -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">SYSTEM SETTINGS</div>
+      <button class="btn-close" onclick="closeModal('settingsModal')">×</button>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">SUPABASE CONNECTION</div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label class="form-label">PROJECT URL</label>
+        <input class="form-input" id="s-url" type="text" placeholder="https://xxxx.supabase.co" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">ANON PUBLIC KEY</label>
+        <input class="form-input" id="s-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIs..." />
+      </div>
+      <div class="connection-status" id="connectionStatus">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">未接続</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('settingsModal')">CANCEL</button>
+      <button class="btn-submit" onclick="saveSettings()">SAVE &amp; CONNECT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── CONFIRM DIALOG ── -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="confirm-icon">⚠</div>
+    <div class="confirm-title">ポジションを削除</div>
+    <div class="confirm-sub" id="confirmSub">このポジションを削除しますか？<br>この操作は取り消せません。</div>
+    <div class="confirm-actions">
+      <button class="btn-confirm-cancel" onclick="closeConfirm()">CANCEL</button>
+      <button class="btn-confirm-delete" id="confirmDeleteBtn">DELETE</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST CONTAINER ── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* ════════════════════════════════════════════════════
+   GLOBAL STATE
+════════════════════════════════════════════════════ */
+let SUPA_URL  = localStorage.getItem('supa_url')  || '';
+let SUPA_KEY  = localStorage.getItem('supa_key')  || '';
+let positions = [];           // in-memory cache
+let confirmCallback = null;   // pending delete callback
+
+/* ════════════════════════════════════════════════════
+   CLOCK
+════════════════════════════════════════════════════ */
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('ja-JP', { hour12: false,
+      timeZone: 'America/New_York',
+      hour:'2-digit', minute:'2-digit', second:'2-digit' }) + ' ET';
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+/* ════════════════════════════════════════════════════
+   TOAST
+════════════════════════════════════════════════════ */
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  const c = document.getElementById('toastContainer');
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+/* ════════════════════════════════════════════════════
+   MODAL HELPERS
+════════════════════════════════════════════════════ */
+function openModal(id)  { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+function openAddModal() {
+  if (!SUPA_URL || !SUPA_KEY) {
+    // Allow local mode: still open the modal
+  }
+  // reset form
+  ['f-ticker','f-contracts','f-strike','f-premium','f-note'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  // default expiry = next month
+  const d = new Date();
+  d.setDate(d.getDate() + 30);
+  document.getElementById('f-expiry').value = d.toISOString().split('T')[0];
+  openModal('addModal');
+  setTimeout(() => document.getElementById('f-ticker').focus(), 100);
+}
+
+function openSettings() {
+  document.getElementById('s-url').value = SUPA_URL;
+  document.getElementById('s-key').value = SUPA_KEY;
+  updateConnectionStatus();
+  openModal('settingsModal');
+}
+
+/* ════════════════════════════════════════════════════
+   SETTINGS
+════════════════════════════════════════════════════ */
+function saveSettings() {
+  SUPA_URL = document.getElementById('s-url').value.trim().replace(/\/$/, '');
+  SUPA_KEY = document.getElementById('s-key').value.trim();
+  localStorage.setItem('supa_url', SUPA_URL);
+  localStorage.setItem('supa_key', SUPA_KEY);
+  closeModal('settingsModal');
+  toast('設定を保存しました', 'success');
+  loadPositions();
+}
+
+function updateConnectionStatus() {
+  const dot  = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+  if (SUPA_URL && SUPA_KEY) {
+    dot.className = 'status-dot connected';
+    text.textContent = '接続設定済み';
+  } else {
+    dot.className = 'status-dot';
+    text.textContent = '未設定';
+  }
+}
+
+/* ════════════════════════════════════════════════════
+   SUPABASE REST API (no SDK, pure fetch)
+════════════════════════════════════════════════════ */
+const TABLE = 'put_options_tracker';
+
+function supaHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'apikey': SUPA_KEY,
+    'Authorization': `Bearer ${SUPA_KEY}`,
+    'Prefer': 'return=representation'
+  };
+}
+
+async function sbFetch(path, opts = {}) {
+  const res = await fetch(`${SUPA_URL}/rest/v1/${path}`, {
+    ...opts,
+    headers: { ...supaHeaders(), ...(opts.headers || {}) }
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+/* ════════════════════════════════════════════════════
+   LOCAL STORAGE FALLBACK
+════════════════════════════════════════════════════ */
+const LS_KEY = 'put_tracker_local';
+
+function localLoad() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); }
+  catch { return []; }
+}
+
+function localSave(data) {
+  localStorage.setItem(LS_KEY, JSON.stringify(data));
+}
+
+/* ════════════════════════════════════════════════════
+   CRUD
+════════════════════════════════════════════════════ */
+async function loadPositions() {
+  renderLoading();
+
+  if (SUPA_URL && SUPA_KEY) {
+    try {
+      const data = await sbFetch(`${TABLE}?order=expiration_date.asc&select=*`);
+      positions = data;
+      document.getElementById('noSupabaseBanner').style.display = 'none';
+    } catch (e) {
+      toast(`Supabase読み込みエラー: ${e.message}`, 'error');
+      positions = localLoad();
+      document.getElementById('noSupabaseBanner').style.display = 'flex';
+    }
+  } else {
+    positions = localLoad();
+    document.getElementById('noSupabaseBanner').style.display = 'flex';
+  }
+
+  renderAll();
+}
+
+async function addPosition(pos) {
+  if (SUPA_URL && SUPA_KEY) {
+    try {
+      const [saved] = await sbFetch(TABLE, {
+        method: 'POST',
+        body: JSON.stringify(pos)
+      });
+      positions.push(saved);
+      toast('ポジションを登録しました ✓', 'success');
+    } catch (e) {
+      toast(`保存エラー: ${e.message}`, 'error');
+      // fallback to local
+      const local = { ...pos, id: Date.now().toString() };
+      positions.push(local);
+      const all = localLoad();
+      all.push(local);
+      localSave(all);
+    }
+  } else {
+    const local = { ...pos, id: Date.now().toString() };
+    positions.push(local);
+    const all = localLoad();
+    all.push(local);
+    localSave(all);
+    toast('ローカルに保存しました', 'info');
+  }
+
+  // sort by expiry
+  positions.sort((a, b) => new Date(a.expiration_date) - new Date(b.expiration_date));
+  renderAll();
+}
+
+async function deletePosition(id) {
+  if (SUPA_URL && SUPA_KEY) {
+    try {
+      await sbFetch(`${TABLE}?id=eq.${id}`, { method: 'DELETE' });
+    } catch (e) {
+      toast(`削除エラー: ${e.message}`, 'error');
+    }
+  } else {
+    const all = localLoad().filter(p => p.id !== id);
+    localSave(all);
+  }
+  positions = positions.filter(p => p.id !== id);
+  toast('ポジションを削除しました', 'info');
+  renderAll();
+}
+
+/* ════════════════════════════════════════════════════
+   SUBMIT
+════════════════════════════════════════════════════ */
+async function submitPosition() {
+  const ticker    = document.getElementById('f-ticker').value.trim().toUpperCase();
+  const contracts = parseInt(document.getElementById('f-contracts').value);
+  const strike    = parseFloat(document.getElementById('f-strike').value);
+  const premium   = parseFloat(document.getElementById('f-premium').value);
+  const expiry    = document.getElementById('f-expiry').value;
+  const note      = document.getElementById('f-note').value.trim();
+
+  if (!ticker || !contracts || !strike || !premium || !expiry) {
+    toast('必須項目を入力してください', 'error');
+    return;
+  }
+  if (isNaN(contracts) || isNaN(strike) || isNaN(premium)) {
+    toast('数値を正しく入力してください', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = 'SAVING...';
+
+  try {
+    await addPosition({
+      ticker,
+      contracts,
+      strike_price: strike,
+      premium,
+      expiration_date: expiry,
+      note
+    });
+    closeModal('addModal');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'REGISTER POSITION';
+  }
+}
+
+/* ════════════════════════════════════════════════════
+   HELPERS: CALCULATIONS
+════════════════════════════════════════════════════ */
+function daysUntil(dateStr) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const exp = new Date(dateStr);
+  exp.setHours(0, 0, 0, 0);
+  return Math.round((exp - today) / 86400000);
+}
+
+function fmtUSD(n) {
+  if (isNaN(n)) return '$—';
+  return '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function urgencyClass(days) {
+  if (days <= 3)  return 'urgent';
+  if (days <= 7)  return 'warning';
+  return 'safe';
+}
+
+/* ════════════════════════════════════════════════════
+   RENDER
+════════════════════════════════════════════════════ */
+function renderLoading() {
+  document.getElementById('cardsGrid').innerHTML = `
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <p>LOADING POSITIONS...</p>
+    </div>`;
+}
+
+function renderAll() {
+  updateStats();
+
+  const grid = document.getElementById('cardsGrid');
+  document.getElementById('posCount').textContent = `${positions.length} position${positions.length !== 1 ? 's' : ''}`;
+
+  if (positions.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <div class="empty-title">NO OPEN POSITIONS</div>
+        <div class="empty-sub">右下の ＋ ボタンからプット売りポジションを登録してください</div>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = positions.map((p, idx) => renderCard(p, idx)).join('');
+}
+
+function renderCard(p, idx) {
+  const days     = daysUntil(p.expiration_date);
+  const urg      = urgencyClass(days);
+  const breakeven = (parseFloat(p.strike_price) - parseFloat(p.premium)).toFixed(2);
+  const totalPrem = (parseFloat(p.premium) * parseInt(p.contracts) * 100).toFixed(2);
+  const maxObl    = (parseFloat(p.strike_price) * parseInt(p.contracts) * 100).toFixed(0);
+
+  const expiryFmt = new Date(p.expiration_date).toLocaleDateString('ja-JP', {
+    year:'numeric', month:'2-digit', day:'2-digit'
+  });
+
+  const dayLabel = days < 0 ? '満期済み' : days === 0 ? '本日満期!' : `${days}`;
+  const dayUnit  = days <= 0 ? '' : 'DAYS LEFT';
+  const delay    = `animation-delay: ${idx * 0.06}s`;
+
+  const tvUrl = `https://jp.tradingview.com/chart/?symbol=${p.ticker}`;
+
+  // ticker abbreviation (max 4 chars) for icon
+  const tickerAbbr = p.ticker.substring(0, 4);
+
+  return `
+  <div class="pos-card ${urg}" style="${delay}">
+    <div class="card-stripe"></div>
+    <div class="card-header">
+      <div class="card-ticker-wrap">
+        <div class="card-ticker-icon">${tickerAbbr}</div>
+        <div>
+          <div class="card-ticker">${escHtml(p.ticker)}</div>
+          <div class="card-type-badge">SHORT PUT</div>
+        </div>
+      </div>
+      <div class="card-days-badge">
+        <div class="days-number">${dayLabel}</div>
+        <div class="days-label">${dayUnit}</div>
+      </div>
+    </div>
+
+    <div class="card-metrics">
+      <div class="metric">
+        <div class="metric-label">STRIKE</div>
+        <div class="metric-value">${fmtUSD(p.strike_price)}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">PREMIUM</div>
+        <div class="metric-value highlight">${fmtUSD(p.premium)}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">CONTRACTS</div>
+        <div class="metric-value">${p.contracts}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">BREAK-EVEN</div>
+        <div class="metric-value breakeven">$${breakeven}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">TOTAL PREM</div>
+        <div class="metric-value highlight">${fmtUSD(parseFloat(totalPrem))}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">MAX OBLIG.</div>
+        <div class="metric-value">${fmtUSD(parseFloat(maxObl))}</div>
+      </div>
+    </div>
+
+    <div class="card-footer">
+      <div>
+        <div class="card-expiry">EXP: ${expiryFmt}</div>
+        ${p.note ? `<div class="card-note" title="${escHtml(p.note)}">💬 ${escHtml(p.note)}</div>` : ''}
+      </div>
+      <div class="card-actions">
+        <a class="btn-action chart" href="${tvUrl}" target="_blank" rel="noopener" title="TradingViewでチャートを見る">📈</a>
+        <button class="btn-action delete" onclick="confirmDelete('${p.id}','${escHtml(p.ticker)}')" title="ポジションを削除">🗑</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function updateStats() {
+  const total    = positions.length;
+  const totalPrem = positions.reduce((s, p) =>
+    s + parseFloat(p.premium) * parseInt(p.contracts) * 100, 0);
+  const totalCont = positions.reduce((s, p) => s + parseInt(p.contracts), 0);
+  const expiring  = positions.filter(p => {
+    const d = daysUntil(p.expiration_date);
+    return d >= 0 && d <= 7;
+  }).length;
+  const maxObl = positions.reduce((s, p) =>
+    s + parseFloat(p.strike_price) * parseInt(p.contracts) * 100, 0);
+
+  document.getElementById('stat-total').textContent     = total;
+  document.getElementById('stat-premium').textContent   = fmtUSD(totalPrem);
+  document.getElementById('stat-contracts').textContent = totalCont;
+  document.getElementById('stat-expiring').textContent  = expiring;
+  document.getElementById('stat-obligation').textContent = fmtUSD(maxObl);
+
+  // dynamic color
+  const expiringEl = document.getElementById('stat-expiring');
+  expiringEl.className = 'stat-value' + (expiring > 0 ? ' warning' : '');
+}
+
+/* ════════════════════════════════════════════════════
+   CONFIRM DELETE
+════════════════════════════════════════════════════ */
+function confirmDelete(id, ticker) {
+  document.getElementById('confirmSub').textContent =
+    `${ticker} のポジションを削除しますか？\nこの操作は取り消せません。`;
+  document.getElementById('confirmDeleteBtn').onclick = async () => {
+    closeConfirm();
+    await deletePosition(id);
+  };
+  document.getElementById('confirmOverlay').classList.add('active');
+}
+
+function closeConfirm() {
+  document.getElementById('confirmOverlay').classList.remove('active');
+}
+
+/* ════════════════════════════════════════════════════
+   ESCAPE HTML
+════════════════════════════════════════════════════ */
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ════════════════════════════════════════════════════
+   CLOSE ON OVERLAY CLICK
+════════════════════════════════════════════════════ */
+['addModal','settingsModal'].forEach(id => {
+  document.getElementById(id).addEventListener('click', function(e) {
+    if (e.target === this) closeModal(id);
+  });
+});
+
+document.getElementById('confirmOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeConfirm();
+});
+
+/* ════════════════════════════════════════════════════
+   KEYBOARD
+════════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeModal('addModal');
+    closeModal('settingsModal');
+    closeConfirm();
+  }
+});
+
+/* ════════════════════════════════════════════════════
+   UPPERCASE TICKER INPUT
+════════════════════════════════════════════════════ */
+document.getElementById('f-ticker').addEventListener('input', function() {
+  this.value = this.value.toUpperCase();
+});
+
+/* ════════════════════════════════════════════════════
+   BOOT
+════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  updateConnectionStatus();
+  loadPositions();
+});
+</script>
+</body>
+</html>
